@@ -96,7 +96,14 @@ Use these props to control how the button looks.
 
 ### Locale
 
-The `GoogleOAuthProvider` `locale` prop controls the button language globally. You can override it for a specific `GoogleLogin` through the `locale` prop on the provider, but individual button locale is inherited from the provider.
+The `GoogleOAuthProvider` `locale` prop controls the button language globally for all child components. The button language is automatically inherited from the provider — there is no per-button locale override on `GoogleLogin` itself.
+
+```tsx
+<GoogleOAuthProvider clientId="YOUR_CLIENT_ID" locale="fr">
+  {/* This button will render in French */}
+  <GoogleLogin onSuccess={...} />
+</GoogleOAuthProvider>
+```
 
 ## UX mode
 

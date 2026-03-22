@@ -74,12 +74,12 @@ function LoginPage() {
   Google [logo alignment](https://developers.google.com/identity/gsi/web/reference/js-reference#logo_alignment) within the button.
 </ParamField>
 
-<ParamField path="width" type="string">
+<ParamField path="width" type="string | number">
   The button [width](https://developers.google.com/identity/gsi/web/reference/js-reference#width) in pixels.
 </ParamField>
 
-<ParamField path="locale" type="string">
-  Overrides the button [language](https://developers.google.com/identity/gsi/web/reference/js-reference#locale). When not set, the locale from `GoogleOAuthProvider` is used.
+<ParamField path="click_listener" type="() => void">
+  Callback fired when the Sign in with Google button is clicked.
 </ParamField>
 
 ### Callbacks
@@ -90,6 +90,10 @@ function LoginPage() {
 
 <ParamField path="promptMomentNotification" type="(notification: PromptMomentNotification) => void">
   Callback for [PromptMomentNotification](https://developers.google.com/identity/gsi/web/reference/js-reference) events. Use this to observe when the One Tap prompt is displayed, skipped, or dismissed.
+</ParamField>
+
+<ParamField path="containerProps" type="React.ComponentPropsWithoutRef<'div'>">
+  Additional props spread onto the `<div>` container element that wraps the rendered button. Useful for adding custom `className`, `style`, event listeners, or accessibility attributes to the button wrapper.
 </ParamField>
 
 ### One Tap

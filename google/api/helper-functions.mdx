@@ -1,0 +1,177 @@
+---
+title: "Helper Functions"
+description: "Utility functions for signing out and checking granted OAuth scopes."
+---
+
+These standalone functions complement the React components and hooks provided by `@react-oauth/google`.
+
+## googleLogout
+
+Disables automatic sign-in by calling `google.accounts.id.disableAutoSelect()`. Call this whenever the user signs out of your application to prevent Google One Tap from automatically signing them back in.
+
+### Signature
+
+```typescript
+function googleLogout(): void
+```
+
+### Usage
+
+```tsx
+import { googleLogout } from '@react-oauth/google';
+
+function LogoutButton() {
+  const handleLogout = () => {
+    googleLogout();
+    // clear your local session state here
+  };
+
+  return <button onClick={handleLogout}>Sign out</button>;
+}
+```
+
+<Warning>
+  If you use One Tap or automatic sign-in and do not call `googleLogout` on sign-out, Google may automatically sign the user back in on their next visit. See the [Google documentation](https://developers.google.com/identity/gsi/web/guides/automatic-sign-in-sign-out#sign-out) for more detail.
+</Warning>
+
+---
+
+## hasGrantedAllScopesGoogle
+
+Checks whether the user has granted **all** of the specified OAuth scopes in a given token response.
+
+### Signature
+
+```typescript
+function hasGrantedAllScopesGoogle(
+  tokenResponse: TokenResponse,
+  firstScope: string,
+  ...restScopes: string[]
+): boolean
+```
+
+### Parameters
+
+<ParamField path="tokenResponse" type="TokenResponse" required>
+  The token response object returned by `useGoogleLogin` in implicit flow.
+
+  <Expandable title="TokenResponse properties">
+    <ResponseField name="access_token" type="string" required>
+      The OAuth 2.0 access token.
+    </ResponseField>
+    <ResponseField name="expires_in" type="number" required>
+      The lifetime of the access token in seconds.
+    </ResponseField>
+    <ResponseField name="token_type" type="string" required>
+      The token type. Always `Bearer`.
+    </ResponseField>
+    <ResponseField name="scope" type="string" required>
+      A space-delimited list of scopes granted by the user.
+    </ResponseField>
+    <ResponseField name="prompt" type="string" required>
+      The prompt value used during authorization.
+    </ResponseField>
+    <ResponseField name="hd" type="string">
+      The hosted Workspace domain of the signed-in user.
+    </ResponseField>
+    <ResponseField name="state" type="string">
+      The state string from the authorization request.
+    </ResponseField>
+  </Expandable>
+</ParamField>
+
+<ParamField path="firstScope" type="string" required>
+  The first scope to check. At least one scope is required.
+</ParamField>
+
+<ParamField path="...restScopes" type="string[]">
+  Additional scopes to check.
+</ParamField>
+
+### Return value
+
+Returns `true` if the user has granted every specified scope. Returns `false` if any scope is missing or if the Google library is not loaded.
+
+### Usage
+
+```tsx
+import { useGoogleLogin, hasGrantedAllScopesGoogle } from '@react-oauth/google';
+
+function DriveButton() {
+  const login = useGoogleLogin({
+    onSuccess: tokenResponse => {
+      const hasAccess = hasGrantedAllScopesGoogle(
+        tokenResponse,
+        'https://www.googleapis.com/auth/drive.readonly',
+        'https://www.googleapis.com/auth/drive.metadata',
+      );
+
+      if (hasAccess) {
+        // proceed with Drive API calls
+      }
+    },
+    scope: 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.metadata',
+  });
+
+  return <button onClick={() => login()}>Connect Google Drive</button>;
+}
+```
+
+---
+
+## hasGrantedAnyScopeGoogle
+
+Checks whether the user has granted **at least one** of the specified OAuth scopes in a given token response.
+
+### Signature
+
+```typescript
+function hasGrantedAnyScopeGoogle(
+  tokenResponse: TokenResponse,
+  firstScope: string,
+  ...restScopes: string[]
+): boolean
+```
+
+### Parameters
+
+<ParamField path="tokenResponse" type="TokenResponse" required>
+  The token response object returned by `useGoogleLogin` in implicit flow. See the `TokenResponse` properties listed under `hasGrantedAllScopesGoogle` above.
+</ParamField>
+
+<ParamField path="firstScope" type="string" required>
+  The first scope to check. At least one scope is required.
+</ParamField>
+
+<ParamField path="...restScopes" type="string[]">
+  Additional scopes to check.
+</ParamField>
+
+### Return value
+
+Returns `true` if the user has granted at least one of the specified scopes. Returns `false` if none of the scopes are granted or if the Google library is not loaded.
+
+### Usage
+
+```tsx
+import { useGoogleLogin, hasGrantedAnyScopeGoogle } from '@react-oauth/google';
+
+function CalendarButton() {
+  const login = useGoogleLogin({
+    onSuccess: tokenResponse => {
+      const hasAccess = hasGrantedAnyScopeGoogle(
+        tokenResponse,
+        'https://www.googleapis.com/auth/calendar',
+        'https://www.googleapis.com/auth/calendar.readonly',
+      );
+
+      if (hasAccess) {
+        // proceed with Calendar API calls
+      }
+    },
+    scope: 'https://www.googleapis.com/auth/calendar.readonly',
+  });
+
+  return <button onClick={() => login()}>Connect Google Calendar</button>;
+}
+```

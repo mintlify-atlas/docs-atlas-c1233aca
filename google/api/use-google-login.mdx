@@ -1,0 +1,181 @@
+---
+title: "useGoogleLogin"
+description: "Hook for building custom sign-in buttons supporting both the OAuth 2.0 implicit flow and authorization code flow."
+---
+
+`useGoogleLogin` returns a `login` function that you can attach to any button or UI element. It supports two OAuth 2.0 flows:
+
+- **Implicit flow** — returns an access token directly in the browser. Suitable for client-side-only apps.
+- **Authorization code flow** — returns a one-time authorization code that your backend exchanges for access and refresh tokens.
+
+## Usage
+
+<CodeGroup>
+
+```tsx Implicit flow
+import { useGoogleLogin } from '@react-oauth/google';
+
+function LoginButton() {
+  const login = useGoogleLogin({
+    onSuccess: tokenResponse => console.log(tokenResponse),
+  });
+
+  return <button onClick={() => login()}>Sign in with Google</button>;
+}
+```
+
+```tsx Authorization code flow
+import { useGoogleLogin } from '@react-oauth/google';
+
+function LoginButton() {
+  const login = useGoogleLogin({
+    flow: 'auth-code',
+    onSuccess: codeResponse => console.log(codeResponse),
+  });
+
+  return <button onClick={() => login()}>Sign in with Google</button>;
+}
+```
+
+</CodeGroup>
+
+## Parameters
+
+### Common props
+
+<ParamField path="flow" type="'implicit' | 'auth-code'" default="implicit">
+  Selects the OAuth 2.0 flow. `implicit` returns an access token directly; `auth-code` returns an authorization code for backend exchange.
+</ParamField>
+
+<ParamField path="onSuccess" type="(response: TokenResponse | CodeResponse) => void">
+  Callback fired after a successful authorization. Receives a `TokenResponse` for the implicit flow or a `CodeResponse` for the auth-code flow.
+</ParamField>
+
+<ParamField path="onError" type="(errorResponse: { error: string; error_description?: string; error_uri?: string }) => void">
+  Callback fired when the authorization request fails with an OAuth error.
+</ParamField>
+
+<ParamField path="onNonOAuthError" type="(nonOAuthError: NonOAuthError) => void">
+  Callback fired for non-OAuth errors such as a popup failing to open or being closed before a response is returned.
+
+  <Expandable title="NonOAuthError properties">
+    <ResponseField name="type" type="'popup_failed_to_open' | 'popup_closed' | 'unknown'">
+      The type of non-OAuth error that occurred.
+    </ResponseField>
+  </Expandable>
+</ParamField>
+
+<ParamField path="scope" type="string">
+  A space-delimited list of OAuth scopes to request. By default, `openid profile email` are always included.
+</ParamField>
+
+<ParamField path="enable_serial_consent" type="boolean" default="true">
+  When `false`, disables more granular Google Account permissions for clients created before 2019. Has no effect for newer clients.
+</ParamField>
+
+<ParamField path="hint" type="string">
+  An email address hint for the target user. Corresponds to the [`login_hint`](https://developers.google.com/identity/protocols/oauth2/openid-connect#authenticationuriparameters) parameter in OpenID Connect.
+</ParamField>
+
+<ParamField path="hosted_domain" type="string">
+  Hint for the Google Workspace domain the user belongs to. Corresponds to the [`hd`](https://developers.google.com/identity/protocols/oauth2/openid-connect#authenticationuriparameters) parameter in OpenID Connect.
+</ParamField>
+
+<ParamField path="overrideScope" type="boolean">
+  When `true`, uses only the scopes specified in `scope` without prepending the default `openid profile email` scopes.
+</ParamField>
+
+### Implicit flow props
+
+These props apply only when `flow` is `'implicit'` (the default).
+
+<ParamField path="prompt" type="'' | 'none' | 'consent' | 'select_account'" default="select_account">
+  A space-delimited list of prompts to present the user.
+</ParamField>
+
+<ParamField path="state" type="string">
+  Not recommended. An opaque string your application uses to maintain state between the authorization request and the server's response.
+</ParamField>
+
+### Authorization code flow props
+
+These props apply only when `flow` is `'auth-code'`.
+
+<ParamField path="ux_mode" type="'popup' | 'redirect'" default="popup">
+  The UX mode for the authorization flow. `popup` opens a consent popup; `redirect` navigates the user to the consent page.
+</ParamField>
+
+<ParamField path="redirect_uri" type="string">
+  Required when `ux_mode` is `redirect`. Must exactly match one of the authorized redirect URIs configured in the Google API Console. Ignored by popup UX.
+</ParamField>
+
+<ParamField path="state" type="string">
+  Recommended for redirect UX. An opaque string your application uses to maintain state between the authorization request and the server's response.
+</ParamField>
+
+<ParamField path="select_account" type="boolean" default="false">
+  When `true`, prompts the user to select a Google account even if they are already signed in.
+</ParamField>
+
+## Return value
+
+`useGoogleLogin` returns a `login` function.
+
+- **Implicit flow**: `(overrideConfig?: OverridableTokenClientConfig) => void`
+- **Auth-code flow**: `() => void`
+
+For the implicit flow, you can pass an optional `overrideConfig` object when calling `login()` to override `prompt`, `enable_serial_consent`, `hint`, or `state` for that specific invocation.
+
+## Response types
+
+### TokenResponse (implicit flow)
+
+The object passed to `onSuccess` when using the implicit flow:
+
+<ResponseField name="access_token" type="string" required>
+  The OAuth 2.0 access token.
+</ResponseField>
+
+<ResponseField name="expires_in" type="number" required>
+  The lifetime of the access token in seconds.
+</ResponseField>
+
+<ResponseField name="token_type" type="string" required>
+  The token type. Always `Bearer`.
+</ResponseField>
+
+<ResponseField name="scope" type="string" required>
+  A space-delimited list of scopes granted by the user.
+</ResponseField>
+
+<ResponseField name="prompt" type="string" required>
+  The prompt value that was used from the configuration.
+</ResponseField>
+
+<ResponseField name="hd" type="string">
+  The hosted Workspace domain the signed-in user belongs to.
+</ResponseField>
+
+<ResponseField name="state" type="string">
+  The state string passed in the authorization request.
+</ResponseField>
+
+### CodeResponse (auth-code flow)
+
+The object passed to `onSuccess` when using the auth-code flow:
+
+<ResponseField name="code" type="string" required>
+  The one-time authorization code. Exchange this on your backend for access and refresh tokens.
+</ResponseField>
+
+<ResponseField name="scope" type="string" required>
+  A space-delimited list of scopes granted by the user.
+</ResponseField>
+
+<ResponseField name="state" type="string">
+  The state string passed in the authorization request.
+</ResponseField>
+
+<Note>
+  The authorization code can only be used once. Exchange it server-side using your OAuth client secret.
+</Note>

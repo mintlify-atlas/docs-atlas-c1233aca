@@ -1,0 +1,209 @@
+---
+title: "GoogleLogin"
+description: "Renders the Sign In With Google button and optionally activates One Tap sign-in."
+---
+
+`GoogleLogin` renders the official Sign In With Google button using the Google Identity Services SDK. It handles the full credential flow and calls your `onSuccess` callback with a signed JWT credential. You can optionally enable One Tap sign-in by passing the `useOneTap` prop.
+
+## Usage
+
+```tsx
+import { GoogleLogin } from '@react-oauth/google';
+
+function LoginPage() {
+  return (
+    <GoogleLogin
+      onSuccess={credentialResponse => {
+        console.log(credentialResponse);
+      }}
+      onError={() => {
+        console.log('Login failed');
+      }}
+    />
+  );
+}
+```
+
+<Note>
+  If you are using popup mode (the default), set the `Cross-Origin-Opener-Policy` header to `same-origin-allow-popups` to avoid blank window issues.
+</Note>
+
+## Props
+
+### Required
+
+<ParamField path="onSuccess" type="(credentialResponse: CredentialResponse) => void" required>
+  Callback fired with the credential response after a successful sign-in.
+
+  <Expandable title="CredentialResponse properties">
+    <ResponseField name="credential" type="string">
+      The signed JWT ID token returned by Google.
+    </ResponseField>
+    <ResponseField name="select_by" type="'auto' | 'user' | 'user_1tap' | 'user_2tap' | 'btn' | 'btn_confirm' | 'btn_add_session' | 'btn_confirm_add_session'">
+      Indicates how the credential was selected.
+    </ResponseField>
+    <ResponseField name="clientId" type="string">
+      The client ID that was used for the sign-in.
+    </ResponseField>
+  </Expandable>
+</ParamField>
+
+### Button appearance
+
+<ParamField path="type" type="'standard' | 'icon'" default="standard">
+  The button [type](https://developers.google.com/identity/gsi/web/reference/js-reference#type). `standard` renders a full button with text; `icon` renders only the Google logo.
+</ParamField>
+
+<ParamField path="theme" type="'outline' | 'filled_blue' | 'filled_black'" default="outline">
+  The button [theme](https://developers.google.com/identity/gsi/web/reference/js-reference#theme).
+</ParamField>
+
+<ParamField path="size" type="'large' | 'medium' | 'small'" default="large">
+  The button [size](https://developers.google.com/identity/gsi/web/reference/js-reference#size).
+</ParamField>
+
+<ParamField path="text" type="'signin_with' | 'signup_with' | 'continue_with' | 'signin'">
+  The button [text](https://developers.google.com/identity/gsi/web/reference/js-reference#text). For example, `signin_with` renders "Sign in with Google".
+</ParamField>
+
+<ParamField path="shape" type="'rectangular' | 'pill' | 'circle' | 'square'">
+  The button [shape](https://developers.google.com/identity/gsi/web/reference/js-reference#shape).
+</ParamField>
+
+<ParamField path="logo_alignment" type="'left' | 'center'">
+  Google [logo alignment](https://developers.google.com/identity/gsi/web/reference/js-reference#logo_alignment) within the button.
+</ParamField>
+
+<ParamField path="width" type="string">
+  The button [width](https://developers.google.com/identity/gsi/web/reference/js-reference#width) in pixels.
+</ParamField>
+
+<ParamField path="locale" type="string">
+  Overrides the button [language](https://developers.google.com/identity/gsi/web/reference/js-reference#locale). When not set, the locale from `GoogleOAuthProvider` is used.
+</ParamField>
+
+### Callbacks
+
+<ParamField path="onError" type="() => void">
+  Callback fired after a login failure.
+</ParamField>
+
+<ParamField path="promptMomentNotification" type="(notification: PromptMomentNotification) => void">
+  Callback for [PromptMomentNotification](https://developers.google.com/identity/gsi/web/reference/js-reference) events. Use this to observe when the One Tap prompt is displayed, skipped, or dismissed.
+</ParamField>
+
+### One Tap
+
+<ParamField path="useOneTap" type="boolean">
+  When `true`, activates One Tap sign-in in addition to rendering the button.
+</ParamField>
+
+<ParamField path="cancel_on_tap_outside" type="boolean">
+  Controls whether the One Tap prompt is cancelled when the user clicks outside of it.
+</ParamField>
+
+<ParamField path="auto_select" type="boolean">
+  Enables automatic credential selection on Google One Tap when only one Google account is available.
+</ParamField>
+
+<ParamField path="prompt_parent_id" type="string">
+  The DOM element ID of the container in which to render the One Tap prompt.
+</ParamField>
+
+<ParamField path="use_fedcm_for_prompt" type="boolean" default="false">
+  Allows the browser to control user sign-in prompts and mediate the sign-in flow using the FedCM API.
+</ParamField>
+
+<ParamField path="use_fedcm_for_button" type="boolean" default="false">
+  Enables the FedCM Button flow.
+</ParamField>
+
+### Sign-in configuration
+
+<ParamField path="ux_mode" type="'popup' | 'redirect'">
+  The UX flow for the Sign In With Google button. Defaults to `popup`.
+</ParamField>
+
+<ParamField path="login_uri" type="string">
+  The URL of your login endpoint. Required when `ux_mode` is `redirect`.
+</ParamField>
+
+<ParamField path="native_login_uri" type="string">
+  The URL of your password credential handler endpoint.
+</ParamField>
+
+<ParamField path="native_callback" type="(response: { id: string; password: string }) => void">
+  JavaScript password credential handler function, called when a user signs in with a saved password credential.
+</ParamField>
+
+<ParamField path="nonce" type="string">
+  A random string embedded in the ID token. Use this to prevent replay attacks.
+</ParamField>
+
+<ParamField path="state" type="string">
+  An opaque string returned with the ID token.
+</ParamField>
+
+<ParamField path="context" type="'signin' | 'signup' | 'use'">
+  Sets the title and wording displayed in the One Tap prompt.
+</ParamField>
+
+<ParamField path="state_cookie_domain" type="string">
+  Pass the parent domain here to share a single state cookie between the parent domain and its subdomains when calling One Tap.
+</ParamField>
+
+<ParamField path="allowed_parent_origin" type="string | string[]">
+  Origins allowed to embed the intermediate iframe. When present, One Tap runs in intermediate iframe mode.
+</ParamField>
+
+<ParamField path="intermediate_iframe_close_callback" type="() => void">
+  Overrides the default intermediate iframe behavior when the user manually closes One Tap.
+</ParamField>
+
+<ParamField path="itp_support" type="boolean">
+  Enables the upgraded One Tap UX on Intelligent Tracking Prevention (ITP) browsers.
+</ParamField>
+
+<ParamField path="hosted_domain" type="string">
+  Hint to Google indicating which Google Workspace domain the user belongs to. See the [`hd` field](https://developers.google.com/identity/protocols/oauth2/openid-connect#authenticationuriparameters) in the OpenID Connect docs.
+</ParamField>
+
+## CredentialResponse type
+
+The object passed to `onSuccess`:
+
+<ResponseField name="credential" type="string">
+  The signed JWT ID token. Decode this on your server to verify the user's identity.
+</ResponseField>
+
+<ResponseField name="select_by" type="string">
+  How the credential was selected. Possible values: `auto`, `user`, `user_1tap`, `user_2tap`, `btn`, `btn_confirm`, `btn_add_session`, `btn_confirm_add_session`.
+</ResponseField>
+
+<ResponseField name="clientId" type="string">
+  The OAuth client ID used for this sign-in.
+</ResponseField>
+
+## One Tap example
+
+```tsx
+import { GoogleLogin } from '@react-oauth/google';
+
+function LoginPage() {
+  return (
+    <GoogleLogin
+      onSuccess={credentialResponse => {
+        console.log(credentialResponse);
+      }}
+      onError={() => {
+        console.log('Login failed');
+      }}
+      useOneTap
+    />
+  );
+}
+```
+
+<Tip>
+  When using One Tap, call [`googleLogout`](/google/api/helper-functions#googlelogout) when the user signs out to prevent the automatic sign-in issue described in the [Google documentation](https://developers.google.com/identity/gsi/web/guides/automatic-sign-in-sign-out#sign-out).
+</Tip>

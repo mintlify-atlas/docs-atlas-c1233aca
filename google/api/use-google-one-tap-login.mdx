@@ -1,0 +1,112 @@
+---
+title: "useGoogleOneTapLogin"
+description: "Hook that activates Google One Tap sign-in as a side effect, displaying the One Tap prompt to unauthenticated users."
+---
+
+`useGoogleOneTapLogin` displays the Google One Tap prompt when the component mounts. It is a side-effect-only hook — it returns `void` and does not render any UI. Use it to prompt unauthenticated users to sign in without requiring them to navigate to a sign-in page.
+
+## Usage
+
+```tsx
+import { useGoogleOneTapLogin } from '@react-oauth/google';
+
+function HomePage() {
+  useGoogleOneTapLogin({
+    onSuccess: credentialResponse => {
+      console.log(credentialResponse);
+    },
+    onError: () => {
+      console.log('Login failed');
+    },
+  });
+
+  return <main>Welcome</main>;
+}
+```
+
+<Info>
+  The hook calls `google.accounts.id.cancel()` on cleanup, so the prompt is automatically dismissed when the component unmounts.
+</Info>
+
+## Parameters
+
+<ParamField path="onSuccess" type="(credentialResponse: CredentialResponse) => void" required>
+  Callback fired with the credential response after a successful sign-in.
+
+  <Expandable title="CredentialResponse properties">
+    <ResponseField name="credential" type="string">
+      The signed JWT ID token returned by Google.
+    </ResponseField>
+    <ResponseField name="select_by" type="'auto' | 'user' | 'user_1tap' | 'user_2tap' | 'btn' | 'btn_confirm' | 'btn_add_session' | 'btn_confirm_add_session'">
+      Indicates how the credential was selected.
+    </ResponseField>
+    <ResponseField name="clientId" type="string">
+      The OAuth client ID used for this sign-in.
+    </ResponseField>
+  </Expandable>
+</ParamField>
+
+<ParamField path="onError" type="() => void">
+  Callback fired when the One Tap sign-in fails.
+</ParamField>
+
+<ParamField path="promptMomentNotification" type="(notification: PromptMomentNotification) => void">
+  Callback for [PromptMomentNotification](https://developers.google.com/identity/gsi/web/reference/js-reference) events. Use this to observe when the prompt is displayed, skipped, or dismissed.
+</ParamField>
+
+<ParamField path="cancel_on_tap_outside" type="boolean">
+  Controls whether the One Tap prompt is cancelled when the user clicks outside of it.
+</ParamField>
+
+<ParamField path="auto_select" type="boolean">
+  Enables automatic credential selection when only one Google account is available and the user has not opted out.
+</ParamField>
+
+<ParamField path="hosted_domain" type="string">
+  Hint to Google indicating which Google Workspace domain the user belongs to. See the [`hd` field](https://developers.google.com/identity/protocols/oauth2/openid-connect#authenticationuriparameters) in the OpenID Connect docs.
+</ParamField>
+
+<ParamField path="disabled" type="boolean">
+  When `true`, cancels any active One Tap prompt and prevents new ones from appearing. Use this when the user is already authenticated.
+</ParamField>
+
+<ParamField path="prompt_parent_id" type="string">
+  The DOM element ID of the container in which to render the One Tap prompt.
+</ParamField>
+
+<ParamField path="state_cookie_domain" type="string">
+  Pass the parent domain here to share a single state cookie between the parent domain and its subdomains.
+</ParamField>
+
+<ParamField path="use_fedcm_for_prompt" type="boolean" default="false">
+  Allows the browser to control user sign-in prompts and mediate the sign-in flow using the FedCM API.
+</ParamField>
+
+<ParamField path="use_fedcm_for_button" type="boolean" default="false">
+  Enables the FedCM Button flow.
+</ParamField>
+
+## Return value
+
+This hook returns `void`. All interaction is handled through the `onSuccess` and `onError` callbacks.
+
+## Preventing automatic re-sign-in after logout
+
+If you use One Tap login, call [`googleLogout`](/google/api/helper-functions#googlelogout) when the user signs out to prevent Google from automatically signing them back in:
+
+```tsx
+import { googleLogout } from '@react-oauth/google';
+
+function LogoutButton() {
+  const handleLogout = () => {
+    googleLogout();
+    // clear your own session state here
+  };
+
+  return <button onClick={handleLogout}>Sign out</button>;
+}
+```
+
+<Warning>
+  Failing to call `googleLogout` when signing out can cause the One Tap prompt to automatically sign the user back in. See the [Google documentation](https://developers.google.com/identity/gsi/web/guides/automatic-sign-in-sign-out#sign-out) for details.
+</Warning>

@@ -1,0 +1,68 @@
+---
+title: "GoogleOAuthProvider"
+description: "Root provider component that loads the Google Identity Services script and makes the OAuth client ID available to all child components."
+---
+
+`GoogleOAuthProvider` is the required wrapper for your application. It loads the Google Identity Services (GSI) JavaScript library and exposes the OAuth client ID through React context. All other components and hooks from `@react-oauth/google` must be rendered inside this provider.
+
+## Usage
+
+```tsx
+import { GoogleOAuthProvider } from '@react-oauth/google';
+
+export default function App() {
+  return (
+    <GoogleOAuthProvider clientId="<your_client_id>">
+      {/* Your app components */}
+    </GoogleOAuthProvider>
+  );
+}
+```
+
+<Info>
+  Get your client ID from the [Google API Console](https://console.cloud.google.com/apis/dashboard). Add both `http://localhost` and `http://localhost:<port_number>` to the **Authorized JavaScript origins** for local development.
+</Info>
+
+## Props
+
+<ParamField path="clientId" type="string" required>
+  Your Google API client ID. You can find this value in the [Google API Console](https://console.cloud.google.com/apis/dashboard).
+</ParamField>
+
+<ParamField path="nonce" type="string">
+  Nonce string applied to the GSI script tag. This value propagates to the GSI inline style tag, which is useful for Content Security Policy (CSP) compliance.
+</ParamField>
+
+<ParamField path="locale" type="string">
+  Override the default locale for all child Google components. When set, button labels and prompts are rendered in the specified language.
+</ParamField>
+
+<ParamField path="onScriptLoadSuccess" type="() => void">
+  Callback fired when the GSI script loads successfully.
+</ParamField>
+
+<ParamField path="onScriptLoadError" type="() => void">
+  Callback fired when the GSI script fails to load. Use this to show a fallback UI or log the error.
+</ParamField>
+
+## Accessing context
+
+Use the [`useGoogleOAuth`](/google/api/use-google-oauth) hook inside any descendant component to access the values exposed by this provider:
+
+```tsx
+import { useGoogleOAuth } from '@react-oauth/google';
+
+function MyComponent() {
+  const { clientId, scriptLoadedSuccessfully } = useGoogleOAuth();
+
+  if (!scriptLoadedSuccessfully) {
+    return <p>Loading Google services...</p>;
+  }
+
+  return <p>Client ID: {clientId}</p>;
+}
+```
+
+<Warning>
+  All hooks and components from `@react-oauth/google` throw an error if used outside of `GoogleOAuthProvider`. Always render the provider at or near the root of your component tree.
+</Warning>

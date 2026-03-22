@@ -1,97 +1,124 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "React OAuth"
+description: "Production-ready OAuth2 authentication libraries for React. Integrate Google and GitHub login in minutes."
 ---
 
-## Setting up
-
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Google OAuth" icon="google" href="/google/introduction">
+    Sign in with Google using the new Google Identity Services SDK. Supports One-tap, automatic sign-in, and custom buttons.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="GitHub OAuth" icon="github" href="/github/introduction">
+    GitHub OAuth authentication via a zero-dependency React hook. Full TypeScript support with built-in CSRF protection.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
-  </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
-  </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## What is React OAuth?
 
-Everything you need to create world-class documentation.
+React OAuth is a collection of production-ready OAuth2 libraries for React applications. Each package is independently installable, type-safe, and designed to integrate seamlessly into any React project.
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+| Package | Description | npm |
+|---|---|---|
+| `@react-oauth/google` | Google OAuth2 using the new Google Identity Services SDK | [npm](https://www.npmjs.com/package/@react-oauth/google) |
+| `@react-oauth/github` | Modern React hook for GitHub OAuth authentication | [npm](https://www.npmjs.com/package/@react-oauth/github) |
 
-## Need inspiration?
+## Key features
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<CardGroup cols={2}>
+  <Card title="Sign In With Google" icon="circle-check">
+    Official Google Identity Services button with full customization: size, shape, theme, text, and more.
+  </Card>
+  <Card title="One-Tap & Auto Sign-In" icon="bolt">
+    Reduce friction with Google One-tap prompts and automatic sign-in for returning users.
+  </Card>
+  <Card title="Custom OAuth Flows" icon="code">
+    Use `useGoogleLogin` for implicit and authorization code flows with your own UI.
+  </Card>
+  <Card title="GitHub Auth Hook" icon="github">
+    `useGitHubLogin` gives you a single hook for the full GitHub OAuth popup flow.
+  </Card>
+  <Card title="TypeScript First" icon="file-code">
+    Every component, hook, and utility is fully typed with exported TypeScript interfaces.
+  </Card>
+  <Card title="CSRF Protection" icon="shield">
+    Automatic state parameter generation and verification protects against CSRF attacks.
+  </Card>
+</CardGroup>
+
+## Quick install
+
+<CodeGroup>
+
+```bash Google OAuth (npm)
+npm install @react-oauth/google@latest
+```
+
+```bash Google OAuth (yarn)
+yarn add @react-oauth/google@latest
+```
+
+```bash GitHub OAuth (npm)
+npm install @react-oauth/github
+```
+
+```bash GitHub OAuth (yarn)
+yarn add @react-oauth/github
+```
+
+</CodeGroup>
+
+## Example: Google sign-in
+
+```tsx
+import { GoogleOAuthProvider, GoogleLogin } from '@react-oauth/google';
+
+function App() {
+  return (
+    <GoogleOAuthProvider clientId="<your_client_id>">
+      <GoogleLogin
+        onSuccess={credentialResponse => {
+          console.log(credentialResponse);
+        }}
+        onError={() => {
+          console.log('Login Failed');
+        }}
+      />
+    </GoogleOAuthProvider>
+  );
+}
+```
+
+## Example: GitHub sign-in
+
+```tsx
+import { useGitHubLogin } from '@react-oauth/github';
+
+function LoginButton() {
+  const { initiateGitHubLogin, isLoading } = useGitHubLogin({
+    clientId: 'your-github-client-id',
+    redirectUri: 'http://localhost:3000/callback',
+    onSuccess: response => {
+      console.log('Authorization code:', response.code);
+    },
+    onError: error => {
+      console.error('Authentication failed:', error);
+    },
+  });
+
+  return (
+    <button onClick={initiateGitHubLogin} disabled={isLoading}>
+      {isLoading ? 'Loading...' : 'Sign in with GitHub'}
+    </button>
+  );
+}
+```
+
+## Get started
+
+<CardGroup cols={2}>
+  <Card title="Google OAuth quickstart" icon="rocket" href="/google/quickstart">
+    Set up Google sign-in in your React app in under 5 minutes.
+  </Card>
+  <Card title="GitHub OAuth quickstart" icon="rocket" href="/github/quickstart">
+    Add GitHub authentication with a single hook and no extra dependencies.
+  </Card>
+</CardGroup>

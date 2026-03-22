@@ -1,0 +1,235 @@
+---
+title: "Backend code exchange"
+description: "Exchange the GitHub authorization code for an access token on your server, then use it to fetch user data from the GitHub API."
+---
+
+The authorization `code` returned by `onSuccess` is a short-lived, single-use token. To get a usable access token you must exchange it on your backend using your **Client Secret**. This exchange must never happen in the browser.
+
+## Why the exchange must be server-side
+
+The code-for-token exchange requires your **Client Secret**. If you performed it client-side:
+
+- Your Client Secret would be visible in browser network requests.
+- Anyone who found it could impersonate your OAuth App and make requests on behalf of any user.
+- GitHub would eventually revoke the secret, breaking authentication for all users.
+
+Keep your Client Secret in an environment variable on your server. The frontend only ever sees the Client ID and the short-lived authorization code.
+
+## Authorization code flow
+
+Here is the sequence of events from click to authenticated user:
+
+1. User clicks your login button.
+2. Your React app opens a GitHub popup and sends `client_id`, `redirect_uri`, `scope`, and `state`.
+3. User authorizes on GitHub.
+4. GitHub redirects the popup to your `redirect_uri` with `code` and `state`.
+5. The hook verifies `state` and calls `onSuccess` with the `code`.
+6. Your frontend sends `code` to your backend (e.g., `POST /api/github/callback`).
+7. Your backend calls GitHub's token endpoint with `client_id`, `client_secret`, and `code`.
+8. GitHub returns an `access_token`.
+9. Your backend calls `GET https://api.github.com/user` with the access token.
+10. GitHub returns the user's profile.
+11. Your backend creates or looks up the user in your database and returns a session token to the frontend.
+
+## Backend examples
+
+<CodeGroup>
+
+```javascript Node.js / Express
+app.post('/api/github/callback', async (req, res) => {
+  const { code } = req.body;
+
+  if (!code) {
+    return res.status(400).json({ error: 'Missing authorization code' });
+  }
+
+  // Step 1: Exchange code for access token
+  const tokenResponse = await fetch('https://github.com/login/oauth/access_token', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({
+      client_id: process.env.GITHUB_CLIENT_ID,
+      client_secret: process.env.GITHUB_CLIENT_SECRET,
+      code,
+    }),
+  });
+
+  const tokenData = await tokenResponse.json();
+
+  if (tokenData.error) {
+    return res.status(400).json({ error: tokenData.error_description || tokenData.error });
+  }
+
+  const { access_token } = tokenData;
+
+  // Step 2: Fetch user data with the access token
+  const userResponse = await fetch('https://api.github.com/user', {
+    headers: {
+      Authorization: `token ${access_token}`,
+      Accept: 'application/vnd.github.v3+json',
+    },
+  });
+
+  const user = await userResponse.json();
+
+  // Step 3: Create or update user in your database, then return a session
+  // const session = await createSession(user);
+
+  res.json({ user });
+});
+```
+
+```typescript Node.js / Express (TypeScript)
+interface GitHubTokenResponse {
+  access_token?: string;
+  error?: string;
+  error_description?: string;
+}
+
+interface GitHubUser {
+  id: number;
+  login: string;
+  name: string | null;
+  email: string | null;
+  avatar_url: string;
+}
+
+app.post('/api/github/callback', async (req: Request, res: Response) => {
+  const { code } = req.body as { code: string };
+
+  if (!code) {
+    return res.status(400).json({ error: 'Missing authorization code' });
+  }
+
+  // Exchange code for access token
+  const tokenResponse = await fetch('https://github.com/login/oauth/access_token', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({
+      client_id: process.env.GITHUB_CLIENT_ID,
+      client_secret: process.env.GITHUB_CLIENT_SECRET,
+      code,
+    }),
+  });
+
+  const tokenData = await tokenResponse.json() as GitHubTokenResponse;
+
+  if (tokenData.error || !tokenData.access_token) {
+    return res.status(400).json({
+      error: tokenData.error_description ?? tokenData.error ?? 'Token exchange failed',
+    });
+  }
+
+  // Fetch GitHub user data
+  const userResponse = await fetch('https://api.github.com/user', {
+    headers: {
+      Authorization: `token ${tokenData.access_token}`,
+      Accept: 'application/vnd.github.v3+json',
+    },
+  });
+
+  const user = await userResponse.json() as GitHubUser;
+
+  res.json({ user });
+});
+```
+
+</CodeGroup>
+
+## Token exchange endpoint
+
+The GitHub token exchange endpoint:
+
+```
+POST https://github.com/login/oauth/access_token
+```
+
+**Request body:**
+
+| Field | Required | Description |
+|---|---|---|
+| `client_id` | Yes | Your OAuth App's Client ID |
+| `client_secret` | Yes | Your OAuth App's Client Secret |
+| `code` | Yes | The authorization code from the OAuth callback |
+| `redirect_uri` | No | Must match the redirect URI used in the initial request, if one was specified |
+
+**Response (JSON with `Accept: application/json`):**
+
+| Field | Description |
+|---|---|
+| `access_token` | The GitHub access token |
+| `scope` | Scopes granted, comma-separated |
+| `token_type` | Always `"bearer"` |
+| `error` | Present only when the exchange fails |
+| `error_description` | Human-readable error detail |
+
+## Using the access token
+
+Once you have the access token, use it to call GitHub API endpoints:
+
+```javascript
+// Fetch the authenticated user's profile
+const userResponse = await fetch('https://api.github.com/user', {
+  headers: {
+    Authorization: `token ${access_token}`,
+    Accept: 'application/vnd.github.v3+json',
+  },
+});
+const user = await userResponse.json();
+```
+
+## GitHub user response fields
+
+The `GET /user` endpoint returns an object with many fields. The most commonly used ones:
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | number | Unique numeric GitHub user ID |
+| `login` | string | GitHub username (e.g., `"octocat"`) |
+| `name` | string \| null | Display name (may be null) |
+| `email` | string \| null | Primary email (null if not public; request `user:email` scope for guaranteed access) |
+| `avatar_url` | string | URL to the user's profile picture |
+| `html_url` | string | URL to the user's GitHub profile |
+| `bio` | string \| null | User's biography |
+| `company` | string \| null | User's company |
+| `location` | string \| null | User's location |
+
+<Note>
+  If `email` is `null`, the user has not made their email public. To always receive an email address, request the `user:email` scope (the default) and call `GET https://api.github.com/user/emails` to retrieve all email addresses including private ones.
+</Note>
+
+## Frontend: sending the code to your backend
+
+In your React component, forward the authorization code to your backend endpoint inside `onSuccess`:
+
+```tsx
+onSuccess: async response => {
+  try {
+    const res = await fetch('/api/github/callback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: response.code }),
+    });
+
+    if (!res.ok) {
+      throw new Error('Backend authentication failed');
+    }
+
+    const { user } = await res.json();
+    // Update your app's auth state
+    setCurrentUser(user);
+  } catch (err) {
+    console.error('Failed to complete authentication:', err);
+  }
+},
+```
+
+<Warning>
+  Never call GitHub's token endpoint directly from your frontend code. The `client_secret` required for that request must stay on the server.
+</Warning>

@@ -1,0 +1,208 @@
+---
+title: "useGitHubLogin"
+description: "React hook for GitHub OAuth authentication using the Authorization Code flow with a popup window."
+---
+
+## Overview
+
+`useGitHubLogin` is a custom React hook that handles the full GitHub OAuth 2.0 Authorization Code flow. It opens a popup window, polls for the authorization code, verifies the CSRF state, and calls your callbacks when the flow completes or fails.
+
+```typescript
+useGitHubLogin(options: UseGitHubLoginOptions): UseGitHubLoginReturn
+```
+
+<Info>
+  The hook uses a popup window with polling — it never redirects the main page. The authorization code returned by `onSuccess` must be exchanged for an access token on your backend; never do this client-side.
+</Info>
+
+## Usage
+
+```tsx
+import { useGitHubLogin } from '@react-oauth/github';
+
+function LoginButton() {
+  const { initiateGitHubLogin, isLoading } = useGitHubLogin({
+    clientId: 'your-github-client-id',
+    redirectUri: 'http://localhost:3000/callback',
+    onSuccess: (response) => {
+      // Send response.code to your backend to exchange for an access token
+      console.log('Authorization code:', response.code);
+    },
+    onError: (error) => {
+      console.error('Authentication failed:', error);
+    },
+  });
+
+  return (
+    <button onClick={initiateGitHubLogin} disabled={isLoading}>
+      {isLoading ? 'Authenticating...' : 'Sign in with GitHub'}
+    </button>
+  );
+}
+```
+
+## Options
+
+<ParamField path="clientId" type="string" required>
+  Your GitHub OAuth App Client ID. You can find this in your GitHub Developer Settings under your OAuth App.
+</ParamField>
+
+<ParamField path="onSuccess" type="(response: OAuthResponse) => void" required>
+  Callback called when authentication succeeds. Receives an `OAuthResponse` object containing the authorization `code` and optional `state`.
+</ParamField>
+
+<ParamField path="onError" type="(error: Error) => void" required>
+  Callback called when authentication fails for any reason. The `error` argument may be an `OAuthError` instance — use `OAuthError.isOAuthError(error)` to narrow the type and inspect the `code` property.
+</ParamField>
+
+<ParamField path="redirectUri" type="string" default="''">
+  The redirect URI registered in your GitHub OAuth App settings. Must match exactly what you configured in GitHub.
+</ParamField>
+
+<ParamField path="scope" type="string" default="'user:email'">
+  A space- or comma-separated list of OAuth scopes to request. See the [common scopes](#common-scopes) section below.
+</ParamField>
+
+<ParamField path="popupOptions" type="PopupWindowOptions">
+  Options for configuring the popup window size and position. See [PopupWindowOptions](#popupwindowoptions) below.
+
+  <Expandable title="properties">
+    <ParamField path="height" type="number">
+      Height of the popup window in pixels. Defaults to `700`.
+    </ParamField>
+    <ParamField path="width" type="number">
+      Width of the popup window in pixels. Defaults to `500`.
+    </ParamField>
+    <ParamField path="left" type="number">
+      Left position of the popup window in pixels. Defaults to center of screen.
+    </ParamField>
+    <ParamField path="top" type="number">
+      Top position of the popup window in pixels. Defaults to center of screen.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField path="state" type="string">
+  A custom CSRF state parameter. If you omit this, the hook auto-generates a random string. The state is verified when the OAuth callback returns — a mismatch triggers an `OAuthError` with code `OA003`.
+</ParamField>
+
+<ParamField path="allowSignup" type="boolean" default="true">
+  When set to `false`, passes `allow_signup=false` to GitHub's authorize endpoint, preventing new users from creating a GitHub account during the OAuth flow.
+</ParamField>
+
+<ParamField path="onRequest" type="() => void">
+  Optional callback called immediately when the OAuth flow is initiated, before the popup opens. Useful for analytics or to show a loading indicator before `isLoading` is set.
+</ParamField>
+
+## Return value
+
+<ResponseField name="initiateGitHubLogin" type="() => void">
+  Call this function to start the OAuth flow. It opens the GitHub authorization popup and begins polling for the response. If a flow is already in progress, calling this again is a no-op.
+</ResponseField>
+
+<ResponseField name="isLoading" type="boolean">
+  `true` while the OAuth flow is in progress (from the moment the popup opens until `onSuccess` or `onError` is called). Use this to disable your login button and prevent duplicate requests.
+</ResponseField>
+
+## Types
+
+### UseGitHubLoginOptions
+
+```typescript
+type UseGitHubLoginOptions = {
+  clientId: string;
+  redirectUri?: string;
+  scope?: string;
+  popupOptions?: PopupWindowOptions;
+  state?: string;
+  allowSignup?: boolean;
+  onSuccess: (response: OAuthResponse) => void;
+  onError: (error: Error) => void;
+  onRequest?: () => void;
+};
+```
+
+### UseGitHubLoginReturn
+
+```typescript
+type UseGitHubLoginReturn = {
+  initiateGitHubLogin: () => void;
+  isLoading: boolean;
+};
+```
+
+### OAuthResponse
+
+The object passed to your `onSuccess` callback.
+
+```typescript
+type OAuthResponse = {
+  code: string;
+  state?: string;
+  error?: string;
+  error_description?: string;
+};
+```
+
+<ResponseField name="code" type="string">
+  The authorization code returned by GitHub. Send this to your backend to exchange for an access token.
+</ResponseField>
+
+<ResponseField name="state" type="string">
+  The CSRF state parameter echoed back by GitHub. The hook verifies this against the original state automatically.
+</ResponseField>
+
+<ResponseField name="error" type="string">
+  Present when GitHub returns an error in the redirect URL (e.g., `access_denied`).
+</ResponseField>
+
+<ResponseField name="error_description" type="string">
+  Human-readable description of the error returned by GitHub, when present.
+</ResponseField>
+
+### PopupWindowOptions
+
+```typescript
+type PopupWindowOptions = {
+  height?: number;
+  width?: number;
+  left?: number;
+  top?: number;
+};
+```
+
+## Common scopes
+
+| Scope | Description |
+|---|---|
+| `user:email` | Read the user's email addresses. This is the default scope. |
+| `repo` | Full control of public and private repositories. |
+| `read:org` | Read organization and team membership. |
+| `gist` | Create and update gists. |
+| `notifications` | Access notifications. |
+
+<Tip>
+  Request only the scopes your application needs. GitHub displays all requested scopes to the user during authorization.
+</Tip>
+
+## CSRF protection
+
+The hook automatically generates a random `state` parameter for each OAuth flow and verifies it when GitHub redirects back. If the state does not match, `onError` is called with an `OAuthError` with code `OA003`.
+
+You can provide your own `state` value for additional verification in `onSuccess`:
+
+```tsx
+const { initiateGitHubLogin } = useGitHubLogin({
+  clientId: 'your-client-id',
+  state: 'my-custom-state',
+  onSuccess: (response) => {
+    if (response.state !== 'my-custom-state') {
+      // This check is already done by the hook, but you can add your own logic here
+      return;
+    }
+    // Proceed with the authorization code
+    sendCodeToBackend(response.code);
+  },
+  onError: (error) => console.error(error),
+});
+```

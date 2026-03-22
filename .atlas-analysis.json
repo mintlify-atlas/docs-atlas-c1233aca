@@ -1,0 +1,98 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "React OAuth",
+  "projectDescription": "A collection of production-ready OAuth2 libraries for React, providing Google and GitHub authentication using their latest identity SDKs.",
+  "theme": "palm",
+  "primaryColor": "#cb0404",
+  "lightColor": "#f3d2d2",
+  "darkColor": "#e37b84",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Google OAuth",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "google/introduction",
+              "google/quickstart"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "google/sign-in-button",
+              "google/one-tap",
+              "google/custom-button",
+              "google/automatic-sign-in",
+              "google/logout"
+            ]
+          },
+          {
+            "group": "API Reference",
+            "pages": [
+              "google/api/google-oauth-provider",
+              "google/api/google-login",
+              "google/api/use-google-login",
+              "google/api/use-google-one-tap-login",
+              "google/api/use-google-oauth",
+              "google/api/helper-functions"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "GitHub OAuth",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "github/introduction",
+              "github/quickstart"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "github/setup",
+              "github/custom-button",
+              "github/error-handling",
+              "github/csrf-protection",
+              "github/backend-exchange"
+            ]
+          },
+          {
+            "group": "API Reference",
+            "pages": [
+              "github/api/use-github-login",
+              "github/api/oauth-error"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Sign In With Google button with full customization",
+    "Google One-tap and automatic sign-in support",
+    "Google implicit and authorization code OAuth flows",
+    "GitHub OAuth authorization code flow via popup",
+    "Built-in CSRF protection via state parameter",
+    "Full TypeScript support with exported types",
+    "Zero runtime dependencies for GitHub package",
+    "FedCM (Federated Credential Management) support"
+  ],
+  "publicApiSurface": [
+    "GoogleOAuthProvider",
+    "GoogleLogin",
+    "useGoogleLogin",
+    "useGoogleOneTapLogin",
+    "useGoogleOAuth",
+    "googleLogout",
+    "hasGrantedAllScopesGoogle",
+    "hasGrantedAnyScopeGoogle",
+    "useGitHubLogin",
+    "OAuthError",
+    "OAuthErrorCode"
+  ]
+}
